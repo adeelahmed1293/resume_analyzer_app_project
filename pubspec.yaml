@@ -1,0 +1,75 @@
+name: resume_analyzer
+description: "A new Flutter project."
+publish_to: 'none'
+
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.10.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  cupertino_icons: ^1.0.8
+  firebase_core: ^3.8.1
+  firebase_auth: ^5.3.3
+  google_sign_in: ^6.2.2
+  fluttertoast: ^8.2.4  # Add this line
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_launcher_icons: ^0.13.1
+  flutter_native_splash: ^2.4.0
+  flutter_lints: ^6.0.0
+
+
+flutter:
+  uses-material-design: true
+
+  assets:
+    - assets/icon/
+    # or specifically:
+    - assets/icon/person.png
+
+
+# App Icon Configuration
+flutter_launcher_icons:
+  android: true
+  ios: true
+  image_path: "assets/icon/app_icon.png"
+  adaptive_icon_background: "#ffffff"
+  adaptive_icon_foreground: "assets/icon/app_icon.png"
+
+
+# Splash Screen Configuration - FULL SCREEN
+# Splash Screen Configuration - FULL SCREEN
+flutter_native_splash:
+  # Background color (use the same blue as your image)
+  color: "#4A90E2"
+
+  # Your splash image - this should be a rectangular image, not circular
+  image: assets/icon/img.png
+
+  # IMPORTANT: Use 'center' for proper scaling, not 'fill'
+  android_gravity: center
+  ios_content_mode: scaleAspectFit
+
+  # Fullscreen mode
+  fullscreen: true
+
+  # Enable for both platforms
+  android: true
+  ios: true
+
+  # For Android 12+
+  android_12:
+    image: assets/icon/img.png
+    color: "#4A90E2"
+    icon_background_color: "#4A90E2"
+    image_dark: assets/icon/img.png
+    color_dark: "#4A90E2"
+    icon_background_color_dark: "#4A90E2"
+
+  # Web configuration
+  web: false

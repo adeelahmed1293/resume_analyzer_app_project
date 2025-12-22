@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "13436699010",
+    "project_id": "resumeanalyzerchatbot",
+    "storage_bucket": "resumeanalyzerchatbot.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:13436699010:android:f522709d61c8d66e1c8f9b",
+        "android_client_info": {
+          "package_name": "com.example.resume_analyzer"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "13436699010-qk3ili23f3btcdssk9uvr9f4f9r71upv.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.resume_analyzer",
+            "certificate_hash": "2b03756c29499eb1f00e975192501e6697a25fa7"
+          }
+        },
+        {
+          "client_id": "13436699010-r5jgnnir29dvvsf6urtlkj799ur27c2t.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyA8l4SYe7prKDB2C0YoF56Kv1uTLKfW01c"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "13436699010-m40kgcuh7ggt8v1fdi702u5bg8s4nfqs.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
