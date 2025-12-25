@@ -1,35 +1,84 @@
 import 'package:flutter/material.dart';
-import 'package:fluttertoast/fluttertoast.dart';
 import '../services/firebase_auth_service.dart';
-import 'login_screen.dart';
+import '../models/chat_message.dart';
+import '../widgets/chat_widgets.dart';
+import '../widgets/profile_widgets.dart';
+import '../utils/ai_response_helper.dart';
 
-class HomeScreen extends StatelessWidget {
+class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
-  // Show error toast
-  void _showErrorToast(String message) {
-    Fluttertoast.showToast(
-      msg: message,
-      toastLength: Toast.LENGTH_SHORT,
-      gravity: ToastGravity.BOTTOM,
-      timeInSecForIosWeb: 2,
-      backgroundColor: Colors.red.shade400,
-      textColor: Colors.white,
-      fontSize: 16.0,
-    );
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  final TextEditingController _messageController = TextEditingController();
+  final ScrollController _scrollController = ScrollController();
+  final List<ChatMessage> _messages = [];
+  bool _showProfile = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _startNewChat();
   }
 
-  // Show success toast
-  void _showSuccessToast(String message) {
-    Fluttertoast.showToast(
-      msg: message,
-      toastLength: Toast.LENGTH_SHORT,
-      gravity: ToastGravity.BOTTOM,
-      timeInSecForIosWeb: 2,
-      backgroundColor: Colors.green.shade400,
-      textColor: Colors.white,
-      fontSize: 16.0,
-    );
+  void _startNewChat() {
+    setState(() {
+      _messages.clear();
+      _messages.add(ChatMessage(
+        text: "Hello! I'm your AI assistant. How can I help you today?",
+        isUser: false,
+        timestamp: DateTime.now(),
+      ));
+    });
+  }
+
+  @override
+  void dispose() {
+    _messageController.dispose();
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  void _scrollToBottom() {
+    Future.delayed(const Duration(milliseconds: 100), () {
+      if (_scrollController.hasClients) {
+        _scrollController.animateTo(
+          _scrollController.position.maxScrollExtent,
+          duration: const Duration(milliseconds: 300),
+          curve: Curves.easeOut,
+        );
+      }
+    });
+  }
+
+  void _sendMessage(String text) {
+    if (text.trim().isEmpty) return;
+
+    setState(() {
+      _messages.add(ChatMessage(
+        text: text,
+        isUser: true,
+        timestamp: DateTime.now(),
+      ));
+    });
+
+    _messageController.clear();
+    _scrollToBottom();
+
+    // Simulate AI response
+    Future.delayed(const Duration(seconds: 1), () {
+      setState(() {
+        _messages.add(ChatMessage(
+          text: AIResponseHelper.getAIResponse(text),
+          isUser: false,
+          timestamp: DateTime.now(),
+        ));
+      });
+      _scrollToBottom();
+    });
   }
 
   @override
@@ -38,279 +87,120 @@ class HomeScreen extends StatelessWidget {
     final user = authService.currentUser;
 
     return Scaffold(
+      // Light gradient background for a premium feel
+      backgroundColor: const Color(0xFFF8F9FE),
       appBar: AppBar(
-        title: const Text('Home'),
-        backgroundColor: Colors.purple.shade400,
-        foregroundColor: Colors.white,
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.logout),
-            tooltip: 'Sign Out',
-            onPressed: () async {
-              // Show confirmation dialog
-              final shouldSignOut = await showDialog<bool>(
-                context: context,
-                builder: (BuildContext context) {
-                  return AlertDialog(
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                    title: const Text('Sign Out'),
-                    content: const Text('Are you sure you want to sign out?'),
-                    actions: [
-                      TextButton(
-                        onPressed: () => Navigator.of(context).pop(false),
-                        child: Text(
-                          'Cancel',
-                          style: TextStyle(color: Colors.grey.shade600),
-                        ),
-                      ),
-                      ElevatedButton(
-                        onPressed: () => Navigator.of(context).pop(true),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.purple.shade400,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                        ),
-                        child: const Text('Sign Out'),
-                      ),
-                    ],
-                  );
-                },
-              );
-
-              if (shouldSignOut == true) {
-                try {
-                  await authService.signOut();
-                  _showSuccessToast('👋 Signed out successfully!');
-                  if (context.mounted) {
-                    await Future.delayed(const Duration(milliseconds: 300));
-                    Navigator.pushReplacement(
-                      context,
-                      MaterialPageRoute(builder: (context) => const LoginScreen()),
-                    );
-                  }
-                } catch (e) {
-                  _showErrorToast('❌ Sign out failed: ${e.toString()}');
-                }
-              }
-            },
+        elevation: 0,
+        backgroundColor: Colors.white,
+        centerTitle: true,
+        leading: IconButton(
+          // THREE LINES (Menu) on Top Left
+          icon: const Icon(Icons.menu_rounded, color: Color(0xFF2D3142), size: 28),
+          onPressed: () => setState(() => _showProfile = !_showProfile),
+        ),
+        title: const Text(
+          'Nexus AI',
+          style: TextStyle(
+            color: Color(0xFF2D3142),
+            fontSize: 22,
+            fontWeight: FontWeight.w800,
+            letterSpacing: -0.5,
           ),
+        ),
+        actions: [
+          // PLUS BUTTON on Top Right to start new chat
+          IconButton(
+            icon: const Icon(Icons.add_circle_outline_rounded, color: Color(0xFF7C4DFF), size: 28),
+            onPressed: _startNewChat,
+          ),
+          const SizedBox(width: 8),
         ],
       ),
-      body: Container(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [
-              Colors.purple.shade100,
-              Colors.pink.shade50,
+      body: Stack(
+        children: [
+          Column(
+            children: [
+              // Chat messages
+              Expanded(
+                child: Container(
+                  decoration: const BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.only(
+                      topLeft: Radius.circular(30),
+                      topRight: Radius.circular(30),
+                    ),
+                  ),
+                  child: ClipRRect(
+                    borderRadius: const BorderRadius.only(
+                      topLeft: Radius.circular(30),
+                      topRight: Radius.circular(30),
+                    ),
+                    child: _messages.isEmpty
+                        ? ChatWidgets.buildEmptyState()
+                        : ListView.builder(
+                      controller: _scrollController,
+                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
+                      itemCount: _messages.length,
+                      itemBuilder: (context, index) {
+                        return ChatWidgets.buildMessageBubble(_messages[index]);
+                      },
+                    ),
+                  ),
+                ),
+              ),
+
+              // Contextual Suggestions
+              if (_messages.length <= 1)
+                Container(
+                  color: Colors.white,
+                  child: ChatWidgets.buildSuggestions(_sendMessage),
+                ),
+
+              // Input Area with slight elevation/shadow
+              Container(
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withOpacity(0.05),
+                      blurRadius: 20,
+                      offset: const Offset(0, -5),
+                    ),
+                  ],
+                ),
+                child: ChatWidgets.buildInputArea(
+                  controller: _messageController,
+                  onSendMessage: _sendMessage,
+                ),
+              ),
             ],
           ),
-        ),
-        child: Center(
-          child: Padding(
-            padding: const EdgeInsets.all(24.0),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                // User Avatar
-                Container(
-                  width: 100,
-                  height: 100,
-                  decoration: BoxDecoration(
-                    color: Colors.purple.shade400,
-                    shape: BoxShape.circle,
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withOpacity(0.1),
-                        blurRadius: 20,
-                        offset: const Offset(0, 10),
-                      ),
-                    ],
-                  ),
-                  child: user?.photoURL != null
-                      ? ClipOval(
-                    child: Image.network(
-                      user!.photoURL!,
-                      fit: BoxFit.cover,
-                      errorBuilder: (context, error, stackTrace) {
-                        return const Icon(
-                          Icons.person,
-                          size: 50,
-                          color: Colors.white,
-                        );
-                      },
-                    ),
-                  )
-                      : const Icon(
-                    Icons.person,
-                    size: 50,
-                    color: Colors.white,
-                  ),
-                ),
-                const SizedBox(height: 24),
 
-                // Welcome Message
-                const Text(
-                  'Welcome!',
-                  style: TextStyle(
-                    fontSize: 32,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.black87,
-                  ),
-                ),
-                const SizedBox(height: 8),
-
-                // User Info Card
-                Container(
-                  margin: const EdgeInsets.symmetric(vertical: 16),
-                  padding: const EdgeInsets.all(20),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(16),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withOpacity(0.05),
-                        blurRadius: 10,
-                        offset: const Offset(0, 5),
-                      ),
-                    ],
-                  ),
-                  child: Column(
-                    children: [
-                      if (user?.displayName != null) ...[
-                        Row(
-                          children: [
-                            Icon(Icons.person, color: Colors.purple.shade400),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  const Text(
-                                    'Name',
-                                    style: TextStyle(
-                                      fontSize: 12,
-                                      color: Colors.grey,
-                                    ),
-                                  ),
-                                  Text(
-                                    user!.displayName!,
-                                    style: const TextStyle(
-                                      fontSize: 16,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 16),
-                      ],
-                      Row(
-                        children: [
-                          Icon(Icons.email, color: Colors.purple.shade400),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                const Text(
-                                  'Email',
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    color: Colors.grey,
-                                  ),
-                                ),
-                                Text(
-                                  user?.email ?? 'No email',
-                                  style: const TextStyle(
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-
-                const SizedBox(height: 24),
-
-                // Sign Out Button
-                ElevatedButton.icon(
-                  onPressed: () async {
-                    // Show confirmation dialog
-                    final shouldSignOut = await showDialog<bool>(
-                      context: context,
-                      builder: (BuildContext context) {
-                        return AlertDialog(
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(16),
-                          ),
-                          title: const Text('Sign Out'),
-                          content: const Text('Are you sure you want to sign out?'),
-                          actions: [
-                            TextButton(
-                              onPressed: () => Navigator.of(context).pop(false),
-                              child: Text(
-                                'Cancel',
-                                style: TextStyle(color: Colors.grey.shade600),
-                              ),
-                            ),
-                            ElevatedButton(
-                              onPressed: () => Navigator.of(context).pop(true),
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: Colors.purple.shade400,
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(8),
-                                ),
-                              ),
-                              child: const Text('Sign Out'),
-                            ),
-                          ],
-                        );
-                      },
-                    );
-
-                    if (shouldSignOut == true) {
-                      try {
-                        await authService.signOut();
-                        _showSuccessToast('👋 Signed out successfully!');
-                        if (context.mounted) {
-                          await Future.delayed(const Duration(milliseconds: 300));
-                          Navigator.pushReplacement(
-                            context,
-                            MaterialPageRoute(builder: (context) => const LoginScreen()),
-                          );
-                        }
-                      } catch (e) {
-                        _showErrorToast('❌ Sign out failed: ${e.toString()}');
-                      }
-                    }
-                  },
-                  icon: const Icon(Icons.logout),
-                  label: const Text('Sign Out'),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.purple.shade400,
-                    foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 12),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-                ),
-              ],
+          // Profile / History Drawer Overlay
+          if (_showProfile) ...[
+            // Dimmed background
+            GestureDetector(
+              onTap: () => setState(() => _showProfile = false),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 300),
+                color: Colors.black.withOpacity(0.4),
+              ),
             ),
-          ),
-        ),
+            // Sidebar implementation
+            Align(
+              alignment: Alignment.centerLeft, // Changed to Left for standard drawer feel
+              child: FractionallySizedBox(
+                widthFactor: 0.8,
+                child: ProfileWidgets.buildProfileSidebar(
+                  context: context,
+                  user: user,
+                  authService: authService,
+                  onClose: () => setState(() => _showProfile = false),
+                ),
+              ),
+            ),
+          ],
+        ],
       ),
     );
   }

@@ -5,8 +5,8 @@ class FirebaseAuthService {
   final FirebaseAuth _auth = FirebaseAuth.instance;
   final GoogleSignIn _googleSignIn = GoogleSignIn();
 
-  // Timeout duration for operations
-  static const Duration _operationTimeout = Duration(seconds: 30);
+  // Increased timeout duration for slower connections
+  static const Duration _operationTimeout = Duration(seconds: 60);
 
   // Get current user
   User? get currentUser => _auth.currentUser;
@@ -21,26 +21,28 @@ class FirebaseAuthService {
     required String name,
   }) async {
     try {
+      // Create user account
       UserCredential userCredential = await _auth
           .createUserWithEmailAndPassword(
         email: email,
         password: password,
       )
-          .timeout(_operationTimeout, onTimeout: () {
-        throw 'Connection timeout. Please check your internet connection and try again.';
-      });
+          .timeout(_operationTimeout);
 
       // Update display name
-      await userCredential.user?.updateDisplayName(name);
+      if (userCredential.user != null) {
+        await userCredential.user!.updateDisplayName(name);
+        await userCredential.user!.reload();
+      }
 
       return userCredential;
     } on FirebaseAuthException catch (e) {
       throw _handleAuthException(e);
-    } catch (e) {
-      if (e.toString().contains('timeout')) {
-        throw 'Connection timeout. Please check your internet connection.';
+    } on Exception catch (e) {
+      if (e.toString().contains('TimeoutException')) {
+        throw 'Connection timeout. Please check your internet connection and try again.';
       }
-      throw 'An unexpected error occurred: ${e.toString()}';
+      throw 'An unexpected error occurred. Please try again.';
     }
   }
 
@@ -55,29 +57,27 @@ class FirebaseAuthService {
         email: email,
         password: password,
       )
-          .timeout(_operationTimeout, onTimeout: () {
-        throw 'Connection timeout. Please check your internet connection and try again.';
-      });
+          .timeout(_operationTimeout);
+
       return userCredential;
     } on FirebaseAuthException catch (e) {
       throw _handleAuthException(e);
-    } catch (e) {
-      if (e.toString().contains('timeout')) {
-        throw 'Connection timeout. Please check your internet connection.';
+    } on Exception catch (e) {
+      if (e.toString().contains('TimeoutException')) {
+        throw 'Connection timeout. Please check your internet connection and try again.';
       }
-      throw 'An unexpected error occurred: ${e.toString()}';
+      throw 'An unexpected error occurred. Please try again.';
     }
   }
 
   // Sign in with Google
   Future<UserCredential?> signInWithGoogle() async {
     try {
+      // Sign out from previous sessions to avoid conflicts
+      await _googleSignIn.signOut();
+
       // Trigger the authentication flow
-      final GoogleSignInAccount? googleUser = await _googleSignIn
-          .signIn()
-          .timeout(_operationTimeout, onTimeout: () {
-        throw 'Connection timeout. Please check your internet connection and try again.';
-      });
+      final GoogleSignInAccount? googleUser = await _googleSignIn.signIn();
 
       // If user cancels the sign-in
       if (googleUser == null) {
@@ -85,7 +85,8 @@ class FirebaseAuthService {
       }
 
       // Obtain the auth details from the request
-      final GoogleSignInAuthentication googleAuth = await googleUser.authentication;
+      final GoogleSignInAuthentication googleAuth =
+      await googleUser.authentication.timeout(_operationTimeout);
 
       // Create a new credential
       final credential = GoogleAuthProvider.credential(
@@ -96,19 +97,21 @@ class FirebaseAuthService {
       // Sign in to Firebase with the Google credential
       return await _auth
           .signInWithCredential(credential)
-          .timeout(_operationTimeout, onTimeout: () {
-        throw 'Connection timeout. Please check your internet connection and try again.';
-      });
+          .timeout(_operationTimeout);
     } on FirebaseAuthException catch (e) {
       throw _handleAuthException(e);
-    } catch (e) {
-      if (e.toString().contains('timeout')) {
-        throw 'Connection timeout. Please check your internet connection.';
+    } on Exception catch (e) {
+      if (e.toString().contains('TimeoutException')) {
+        throw 'Connection timeout. Please check your internet connection and try again.';
       }
-      if (e.toString().contains('cancelled')) {
+      if (e.toString().contains('cancelled') ||
+          e.toString().contains('SIGN_IN_CANCELLED')) {
         throw 'Sign in cancelled';
       }
-      throw 'Google sign in failed: ${e.toString()}';
+      if (e.toString().contains('network_error')) {
+        throw 'Network error. Please check your internet connection.';
+      }
+      throw 'Google sign in failed. Please try again.';
     }
   }
 
@@ -116,13 +119,14 @@ class FirebaseAuthService {
   Future<void> signOut() async {
     try {
       await Future.wait([
-        _googleSignIn.signOut(),
+        _googleSignIn.signOut().catchError((_) => null),
         _auth.signOut(),
-      ]).timeout(_operationTimeout, onTimeout: () {
+      ]).timeout(_operationTimeout);
+    } on Exception catch (e) {
+      if (e.toString().contains('TimeoutException')) {
         throw 'Connection timeout. Please try again.';
-      });
-    } catch (e) {
-      throw 'Sign out failed: ${e.toString()}';
+      }
+      throw 'Sign out failed. Please try again.';
     }
   }
 
@@ -131,16 +135,14 @@ class FirebaseAuthService {
     try {
       await _auth
           .sendPasswordResetEmail(email: email)
-          .timeout(_operationTimeout, onTimeout: () {
-        throw 'Connection timeout. Please check your internet connection and try again.';
-      });
+          .timeout(_operationTimeout);
     } on FirebaseAuthException catch (e) {
       throw _handleAuthException(e);
-    } catch (e) {
-      if (e.toString().contains('timeout')) {
-        throw 'Connection timeout. Please check your internet connection.';
+    } on Exception catch (e) {
+      if (e.toString().contains('TimeoutException')) {
+        throw 'Connection timeout. Please check your internet connection and try again.';
       }
-      throw 'Password reset failed: ${e.toString()}';
+      throw 'Password reset failed. Please try again.';
     }
   }
 
@@ -168,7 +170,7 @@ class FirebaseAuthService {
       case 'invalid-credential':
         return 'Invalid credentials. Please check your email and password';
       default:
-        return 'Authentication failed: ${e.message ?? e.code}';
+        return e.message ?? 'Authentication failed. Please try again.';
     }
   }
 }
