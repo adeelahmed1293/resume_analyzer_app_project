@@ -87,14 +87,12 @@ class _HomeScreenState extends State<HomeScreen> {
     final user = authService.currentUser;
 
     return Scaffold(
-      // Light gradient background for a premium feel
       backgroundColor: const Color(0xFFF8F9FE),
       appBar: AppBar(
         elevation: 0,
         backgroundColor: Colors.white,
         centerTitle: true,
         leading: IconButton(
-          // THREE LINES (Menu) on Top Left
           icon: const Icon(Icons.menu_rounded, color: Color(0xFF2D3142), size: 28),
           onPressed: () => setState(() => _showProfile = !_showProfile),
         ),
@@ -108,7 +106,6 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ),
         actions: [
-          // PLUS BUTTON on Top Right to start new chat
           IconButton(
             icon: const Icon(Icons.add_circle_outline_rounded, color: Color(0xFF7C4DFF), size: 28),
             onPressed: _startNewChat,
@@ -149,14 +146,14 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
               ),
 
-              // Contextual Suggestions
+              // Contextual Suggestions (Quick Start)
               if (_messages.length <= 1)
                 Container(
                   color: Colors.white,
                   child: ChatWidgets.buildSuggestions(_sendMessage),
                 ),
 
-              // Input Area with slight elevation/shadow
+              // FIXED: Input Area with SafeArea to avoid system navigation bars
               Container(
                 decoration: BoxDecoration(
                   color: Colors.white,
@@ -168,9 +165,16 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                   ],
                 ),
-                child: ChatWidgets.buildInputArea(
-                  controller: _messageController,
-                  onSendMessage: _sendMessage,
+                child: SafeArea(
+                  top: false,
+                  child: Padding(
+                    // Reduced vertical padding to 4 and added a tiny bottom gap
+                    padding: const EdgeInsets.only(top: 4, bottom: 12),
+                    child: ChatWidgets.buildInputArea(
+                      controller: _messageController,
+                      onSendMessage: _sendMessage,
+                    ),
+                  ),
                 ),
               ),
             ],
@@ -178,7 +182,6 @@ class _HomeScreenState extends State<HomeScreen> {
 
           // Profile / History Drawer Overlay
           if (_showProfile) ...[
-            // Dimmed background
             GestureDetector(
               onTap: () => setState(() => _showProfile = false),
               child: AnimatedContainer(
@@ -186,9 +189,8 @@ class _HomeScreenState extends State<HomeScreen> {
                 color: Colors.black.withOpacity(0.4),
               ),
             ),
-            // Sidebar implementation
             Align(
-              alignment: Alignment.centerLeft, // Changed to Left for standard drawer feel
+              alignment: Alignment.centerLeft,
               child: FractionallySizedBox(
                 widthFactor: 0.8,
                 child: ProfileWidgets.buildProfileSidebar(
