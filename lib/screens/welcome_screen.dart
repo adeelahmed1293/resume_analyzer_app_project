@@ -19,7 +19,7 @@ class AIResumeWelcomeScreen extends StatelessWidget {
 
               // Title
               const Text(
-                'Welcome to\nAI Resume!',
+                'Welcome to\nResume Analyzer ',
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 32,

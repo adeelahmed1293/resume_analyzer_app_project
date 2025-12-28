@@ -221,7 +221,7 @@ class _HomeScreenState extends State<HomeScreen> {
           onPressed: () => setState(() => _showProfile = !_showProfile),
         ),
         title: const Text(
-          'Nexus AI',
+          'Resume Analyzer Pro',
           style: TextStyle(
             color: Color(0xFF2D3142),
             fontSize: 22,

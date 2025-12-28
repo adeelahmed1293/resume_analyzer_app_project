@@ -14,12 +14,12 @@ dependencies:
   firebase_core: ^3.8.1
   firebase_auth: ^5.3.3
   google_sign_in: ^6.2.2
-  fluttertoast: ^8.2.4  # Add this line
+  fluttertoast: ^8.2.4
   file_picker: ^8.0.0
   http: ^1.1.0
   http_parser: ^4.0.2
   shared_preferences: ^2.2.2
-  flutter_markdown: ^0.6.18  # Add this line
+  flutter_markdown: ^0.6.18
   uuid: ^4.0.0
 
 dev_dependencies:
@@ -29,15 +29,12 @@ dev_dependencies:
   flutter_native_splash: ^2.4.0
   flutter_lints: ^6.0.0
 
-
 flutter:
   uses-material-design: true
 
   assets:
     - assets/icon/
-    # or specifically:
     - assets/icon/person.png
-
 
 # App Icon Configuration
 flutter_launcher_icons:
@@ -47,11 +44,7 @@ flutter_launcher_icons:
   adaptive_icon_background: "#ffffff"
   adaptive_icon_foreground: "assets/icon/app_icon.png"
 
-
-
-
-
-
+# Splash Screen Configuration
 flutter_native_splash:
   # White background
   color: "#FFFFFF"
@@ -59,8 +52,8 @@ flutter_native_splash:
   # Your splash image
   image: assets/icon/img.png
 
-  # CRITICAL: Add fill mode to prevent cropping
-  android_gravity: fill
+  # Proper scaling to show full image without cropping
+  android_gravity: center
   ios_content_mode: scaleAspectFit
 
   # Make it fullscreen
@@ -69,12 +62,8 @@ flutter_native_splash:
   android: true
   ios: true
 
-  # For Android 12+
+  # For Android 12+ (REMOVED branding to avoid duplicate)
   android_12:
     image: assets/icon/img.png
     color: "#FFFFFF"
     icon_background_color: "#FFFFFF"
-
-    # Add branding image for Android 12+ (optional but helps)
-    branding: assets/icon/img.png
-    branding_mode: bottom
